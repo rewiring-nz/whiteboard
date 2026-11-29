@@ -23,7 +23,7 @@ Rewiring Aotearoa's whiteboard of fold-out cards.
 
 ## Two ways to use it
 
-**Online:** https://rewiring-nz.github.io/whiteboard/ (team password). Boards are shared and saved to GitHub.
+**Online:** https://whiteboard.rewiring.nz (or https://rewiring-nz.github.io/whiteboard/), team password. Boards are shared and saved to GitHub.
 
 **Offline:** download `index.html` (or use *Download offline copy* in the ⋯ menu online), save it as `whiteboard.html`, and double-click it. No internet or password needed. Boards are saved in that browser on that computer, with:
 - automatic snapshots in History every couple of minutes, plus named versions
@@ -46,7 +46,7 @@ Each browser also keeps a last-resort copy of the boards it has opened, and chan
 
 The page also connects to a realtime relay (Supabase Realtime, in the Rewiring Vercel team; address and public key in `realtime.json`). While people are on the same board you see their pointers with their names, what they're typing as they type it, cards and other items moving, resizing, folding and changing colour as they do it, and lines appearing as they're drawn. Each save also tells the others to fetch it straight away, and saves come sooner while others are on the board, so new, deleted and linked items show within about a second. Everything sent through the relay is encrypted with a key made from the board access key, so Supabase sees only scrambled data, and room names are hashes, so it doesn't learn board ids. Live typing is only shown, never saved by anyone else: each person's own save (below) is still what writes the board. If `realtime.json` is missing or the relay is down, everything else works as before. The key in `realtime.json` is Supabase's public "anon" key; the Supabase database holds no tables, so it gives access to nothing but the relay.
 
-Hosted on Vercel at https://whiteboard-nine-lemon.vercel.app as well as GitHub Pages; both serve this repo and use the same boards.
+Hosted on Vercel at **https://whiteboard.rewiring.nz** (also https://rewiring-whiteboard.vercel.app) as well as GitHub Pages; all serve this repo and use the same boards. Vercel redeploys on every push to main. whiteboard.rewiring.nz is a CNAME to cname.vercel-dns.com at Crazy Domains; Vercel renews its certificate automatically.
 
 ### Several people on one board
 
