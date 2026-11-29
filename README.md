@@ -40,6 +40,12 @@ Board content is **not** in this repo. It lives in the private repo [`rewiring-n
 
 Each browser also keeps a last-resort copy of the boards it has opened, and changes that never reached GitHub are merged in and saved on the next visit.
 
+### Live: see each other's pointers and typing
+
+The page also connects to a realtime relay (Supabase Realtime, in the Rewiring Vercel team; address and public key in `realtime.json`). While people are on the same board you see their pointers with their names, what they're typing as they type it, and cards moving as they drag them. Everything sent through the relay is encrypted with a key made from the board access key, so Supabase sees only scrambled data, and room names are hashes, so it doesn't learn board ids. Live typing is only shown, never saved by anyone else: each person's own save (below) is still what writes the board. If `realtime.json` is missing or the relay is down, everything else works as before. The key in `realtime.json` is Supabase's public "anon" key; the Supabase database holds no tables, so it gives access to nothing but the relay.
+
+Hosted on Vercel at https://whiteboard-nine-lemon.vercel.app as well as GitHub Pages; both serve this repo and use the same boards.
+
 ### Several people on one board
 
 The top right shows the first names of everyone on the board. Each open board checks in about once a minute on a separate `presence` branch of the data repo (so board history stays clean) and reads the list every 15 seconds; people drop off about 2.5 minutes after leaving. Click your own name to change it.
