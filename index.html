@@ -298,6 +298,29 @@ table.grid{border-collapse:separate; border-spacing:0; min-width:100%; font-size
 .chip{font-size:11.5px; line-height:1.3; padding:2px 7px; border-radius:10px; background:color-mix(in srgb, var(--ink) 7%, transparent); color:var(--ink); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .chip b{font-weight:600; color:var(--muted)}
 
+/* Dock: things you can add, down the right side of the board (along the bottom on phones). Drag one onto
+   the board to put it there, or click to add it in the middle of the screen. */
+.dock{position:absolute; right:max(12px, env(safe-area-inset-right, 0px)); top:50%; transform:translateY(-50%); z-index:14; display:flex; flex-direction:column; align-items:center; gap:2px;
+  padding:5px; background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:0 6px 20px -8px rgb(0 0 0 / .25)}
+.dk{width:46px; height:46px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:0; border-radius:10px; background:none; color:var(--ink);
+  cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none; padding:0}
+.dk:hover, .dk.on{background:var(--surface-2)}
+.dk.on{color:var(--accent)}
+.dk svg{width:20px; height:20px}
+.dk b{font-size:19px; line-height:20px; font-weight:400}
+.dk span{font-size:9.5px; font-weight:600; color:var(--muted); letter-spacing:.01em}
+.dk-sep{width:26px; height:1px; background:var(--line); margin:3px 0}
+#inkBtn{cursor:pointer}
+.dock-ghost{position:fixed; left:0; top:0; z-index:60; pointer-events:none; padding:8px 12px; border-radius:10px; background:var(--surface); border:1.5px dashed var(--accent);
+  font:600 13px/1.2 var(--f-body); color:var(--ink); box-shadow:0 10px 24px -10px rgb(0 0 0 / .35); white-space:nowrap; transform:translate(-50%, -50%)}
+body:not(.mode-table) .table-only{display:none !important}
+body.mode-table .dock{display:none}
+/* Placeholders: an empty picture or link you click to fill in */
+.obj .ph-img{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; aspect-ratio:3/2; border:2px dashed color-mix(in srgb, var(--ink) 25%, transparent);
+  border-radius:10px; background:color-mix(in srgb, var(--ink) 4%, var(--surface)); color:var(--muted); font-size:13px; font-weight:600; text-align:center; padding:10px; cursor:pointer}
+.obj .ph-img svg{width:34px; height:34px; opacity:.7}
+.obj .lk-ph{color:var(--muted); font-weight:600}
+
 /* Board */
 #vp{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none; position:relative; flex:1; min-width:0; overflow:hidden; touch-action:none; cursor:default;
   background-image:radial-gradient(circle, var(--dot) 1.2px, transparent 1.4px); background-size:24px 24px}
@@ -507,6 +530,30 @@ table.grid{border-collapse:separate; border-spacing:0; min-width:100%; font-size
 .v .x{color:var(--muted); border-color:transparent}
 
 @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+/* Phones: one toolbar row you can swipe sideways, the dock along the bottom within thumb reach, bigger targets,
+   and nothing that only works with a mouse. Inputs are 16px so iPhones don't zoom in when you type. */
+@media (max-width: 700px){
+  .bar{padding-block:5px; padding-left:max(8px, env(safe-area-inset-left, 0px)); padding-right:max(8px, env(safe-area-inset-right, 0px))}
+  .bar-row{flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  .bar .btn, .bar .icon, .bar .btn:has(.lbl){height:34px; min-width:34px}
+  .bar .seg button{height:30px}
+  #boardName{width:120px; font-size:16px}
+  .bar #moreBtn{position:sticky; right:0; flex:none; background:var(--surface); box-shadow:-10px 0 10px -4px var(--surface)}
+  #cmode, #expandAll, #collapseAll, #zoomOut, #zoomIn, #zoomLabel, .bar .sep{display:none}
+  .dock{top:auto; bottom:calc(10px + env(safe-area-inset-bottom, 0px)); right:auto; left:50%; transform:translateX(-50%); flex-direction:row; padding:4px; border-radius:16px}
+  .dk{width:52px; height:48px}
+  .dk-sep{width:1px; height:26px; margin:0 3px}
+  .help{bottom:calc(74px + env(safe-area-inset-bottom, 0px)); left:10px}
+  .help-panel{width:calc(100vw - 20px); max-height:60vh}
+  .plegend{bottom:calc(74px + env(safe-area-inset-bottom, 0px)); right:10px; font-size:0}
+  .plegend span{display:none}
+  .toast{bottom:calc(76px + env(safe-area-inset-bottom, 0px)); max-width:calc(100vw - 24px)}
+  .inkbar{top:auto; bottom:calc(70px + env(safe-area-inset-bottom, 0px)); max-width:calc(100vw - 16px); overflow-x:auto}
+  .menu{max-height:min(420px, 60vh)}
+  .dialog input[type=text], .lock input, .edit input, .edit textarea, .md-edit, .card [contenteditable]{font-size:16px}
+  .card .tools button, .obj > .tools button{min-width:34px; min-height:34px}
+  .port{width:22px; height:22px; margin:-11px 0 0 -11px}
+}
 </style>
 </head>
 <body>
@@ -537,14 +584,11 @@ table.grid{border-collapse:separate; border-spacing:0; min-width:100%; font-size
     </div>
     <div class="sep"></div>
     <div class="grp">
-      <button class="btn primary" id="addBtn" title="Add a card (or double-click the board)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3v10M3 8h10"/></svg>Card</button>
+      <button class="btn primary table-only" id="addBtn" title="Add a row"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3v10M3 8h10"/></svg>Card</button>
       <button class="btn board-only" id="linkBtn" title="Link two cards"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L13 3M8 3h5v5"/></svg><span class="lbl">Link</span></button>
     </div>
     <div class="sep board-only"></div>
     <div class="grp board-only">
-      <button class="btn icon" id="emojiBtn" title="Emoji" aria-label="Emoji" aria-haspopup="true"><span style="font-size:16px;line-height:1">😊</span></button>
-      <button class="btn" id="textBtn" title="Add a heading or other text (T)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3.5h10M8 3.5V13"/></svg><span class="lbl">Text</span></button>
-      <button class="btn" id="inkBtn" title="Draw on the board with a marker (M)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.5 2.5l3 3-7 7-3.5.5.5-3.5z"/><path d="M2 14.5c2-1 4 .5 6-.5"/></svg><span class="lbl">Marker</span></button>
       <button class="btn" id="tlBtn" title="Show time columns: weeks, months or years" aria-haspopup="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3v10M6 3v10M10 3v10M14 3v10"/></svg><span class="lbl">Timeline</span></button>
       <div class="seg" id="cmode" title="How cards are coloured">
         <button data-cm="custom" class="on" title="Each card keeps its own colour">Own</button>
@@ -596,6 +640,15 @@ table.grid{border-collapse:separate; border-spacing:0; min-width:100%; font-size
   </div>
   <div id="tlHead" hidden></div>
   <div id="cursors" aria-hidden="true"></div>
+  <div class="dock" id="dock" role="toolbar" aria-label="Add to the board: drag onto the board, or click to add in the middle">
+    <button class="dk" data-add="card" title="Card: drag onto the board, or click" aria-label="Add a card"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="4.5" width="15" height="11" rx="2.5"/><path d="M6 8.5h8M6 11.5h5"/></svg><span>Card</span></button>
+    <button class="dk" data-add="text" title="Text or heading: drag onto the board, or click (T)" aria-label="Add text"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4.5h12M10 4.5v11"/></svg><span>Text</span></button>
+    <button class="dk" data-add="emoji" id="emojiBtn" title="Emoji: drag onto the board, or click to pick one" aria-label="Add an emoji" aria-haspopup="true"><b>😊</b><span>Emoji</span></button>
+    <button class="dk" data-add="image" title="Picture: drag onto the board, then click it to choose a picture" aria-label="Add a picture"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><circle cx="7" cy="8" r="1.6"/><path d="M3 15l4.5-4.5 3.5 3.5 2.5-2.5L17 15"/></svg><span>Picture</span></button>
+    <button class="dk" data-add="link" title="Link: drag onto the board, then click it to type the address" aria-label="Add a link"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8.5 11.5a3 3 0 004.2 0l2.6-2.6a3 3 0 00-4.2-4.2l-1.1 1.1"/><path d="M11.5 8.5a3 3 0 00-4.2 0l-2.6 2.6a3 3 0 004.2 4.2l1.1-1.1"/></svg><span>Link</span></button>
+    <i class="dk-sep"></i>
+    <button class="dk" id="inkBtn" title="Marker: draw on the board (M)" aria-label="Marker"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 3l4 4-9 9-4.5.8.8-4.5z"/><path d="M2.5 18c2.5-1.2 5 .6 7.5-.6"/></svg><span>Marker</span></button>
+  </div>
   <div id="selBox" hidden></div>
   <div id="inkCatch" hidden></div>
   <div class="inkbar" id="inkBar" hidden role="toolbar" aria-label="Marker">
@@ -782,7 +835,7 @@ function sanitizeBoard(o){
     const kind = KINDS.includes(c.kind) ? c.kind : "card";
     const extra = {};
     if (kind === "image"){ extra.asset = typeof c.asset === "string" && ASSET_ID.test(c.asset) ? c.asset : ""; }
-    if (kind === "link"){ extra.url = safeUrl(c.url) || "https://example.com"; extra.disp = c.disp === "card" ? "card" : "pill"; extra.meta = cleanMeta(c.meta, extra.url); }
+    if (kind === "link"){ extra.url = safeUrl(c.url) || (c.url === "" ? "" : "https://example.com"); /* "" = a link still to be filled in */ extra.disp = c.disp === "card" ? "card" : "pill"; extra.meta = cleanMeta(c.meta, extra.url); }
     if (kind === "emoji"){ extra.emoji = String(c.emoji ?? "").slice(0, 16) || "⭐"; }
     return { ...keepUnknown(c, CARD_KEYS), id, kind, ...extra, x: Math.round(+c.x || 0), y: Math.round(+c.y || 0), w: kind === "card" ? clamp(Math.round(+c.w || 260), 180, 640) : kind === "text" ? clamp(Math.round(+c.w || 36), 12, 240) : clamp(Math.round(+c.w || 200), 24, 1600),
       title: String(c.title ?? "").slice(0, 300), summary: String(c.summary ?? "").slice(0, 1000), body: String(c.body ?? "").slice(0, 40000),
@@ -1091,15 +1144,22 @@ function labelOf(c){
   return c.title || "Untitled";
 }
 function updateObjEl(el, c){
+  c = liveView(c);
   el.className = `card obj k-${c.kind}` + (c.kind === "link" ? " d-" + c.disp : "") +
-    (selCards.has(c.id) ? " sel" : "") + (dragSet.has(c.id) ? " dragging" : "") + (linkFrom === c.id ? " link-src" : "");
+    (selCards.has(c.id) ? " sel" : "") + (dragSet.has(c.id) ? " dragging" : "") + (linkFrom === c.id ? " link-src" : "") + (liveBusy(c.id) ? " live-busy" : "");
   el.style.width = (c.kind === "link" && c.disp === "pill") || c.kind === "text" ? "" : c.w + "px";
   if (c.kind === "text" && el._editing){ el._head.querySelector(".tx").style.fontSize = c.w + "px"; return; }
   const key = JSON.stringify([c.kind, c.asset, c.url, c.disp, c.meta, c.emoji, c.kind === "emoji" || c.kind === "text" ? c.w : 0, c.kind === "text" ? liveOver(c, "title") : 0]);
   if (el._key === key) return;
   el._key = key;
   const h = el._head, del = `<button data-act="del" title="Remove" aria-label="Remove">✕</button>`;
-  if (c.kind === "image"){
+  if (c.kind === "image" && !c.asset){
+    h.innerHTML = `<div class="ph-img"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><circle cx="7" cy="8" r="1.6"/><path d="M3 15l4.5-4.5 3.5 3.5 2.5-2.5L17 15"/></svg>Click to add a picture</div>`;
+    el._tools.innerHTML = del;
+  } else if (c.kind === "link" && !c.url){
+    h.innerHTML = `<span class="lk-ic">+</span><span class="lk-t lk-ph">Click to add a link</span>`;
+    el._tools.innerHTML = del;
+  } else if (c.kind === "image"){
     h.innerHTML = `<img alt="" draggable="false">`;
     el._tools.innerHTML = del;
     const img = h.querySelector("img");
@@ -1168,11 +1228,12 @@ function makeCardEl(c){
 
 function updateCardEl(el, c){
   if (el._kind) return updateObjEl(el, c);
+  c = liveView(c);
   const editing = editingId === c.id;
   if (c.color.startsWith("#")) el.style.setProperty("--custom", c.color); else el.style.removeProperty("--custom");
   el.className = `card ${tintClass(c)}` + ((c.open || editing) ? " open" : "") + (editing ? " editing" : "") +
     (selCards.has(c.id) ? " sel" : "") + (dragSet.has(c.id) ? " dragging" : "") +
-    (linkFrom === c.id ? " link-src" : "") + (!c.body.trim() ? " empty-body" : "");
+    (linkFrom === c.id ? " link-src" : "") + (!c.body.trim() ? " empty-body" : "") + (liveBusy(c.id) ? " live-busy" : "");
   el.style.width = c.w + "px";
   const lt = liveOver(c, "title"), lsu = liveOver(c, "summary"), lb = liveOver(c, "body");   // what someone else is typing right now
   if (!el._title.isContentEditable && el._title.textContent !== (lt || "Untitled")) el._title.textContent = lt || "Untitled";
@@ -1307,9 +1368,11 @@ function startTextEdit(el, id, selectAll, x, y){
   };
   node.addEventListener("input", onInput); node.addEventListener("keydown", onKey); node.addEventListener("blur", onBlur); node.addEventListener("paste", onPaste);
 }
-function addText(){
+/* New text goes where it's dropped, or in the middle of the board you can see (never under the toolbar). */
+function centerPoint(){ const c = visibleCenter(); return dropPoint(c.x, c.y); }
+function addText(at){
   if (!board || mode !== "board") return;
-  const pt = dropPoint();
+  const pt = at && at.x != null ? at : centerPoint();
   const c = addObject({ kind: "text", title: "", w: 36, x: pt.x - 60, y: pt.y - 22 });
   startTextEdit(els.get(c.id), c.id, true);
 }
@@ -1414,7 +1477,7 @@ function layout(){
   if (!board) return;
   const items = board.cards.map(c => { const el = els.get(c.id); return el && measureItem(c, el); }).filter(Boolean);
   const ry = computeRender(items, dragSet);
-  if (dragSet.size) liveTick();
+  liveTick();
   for (const it of items){
     const y = ry.get(it.id), el = els.get(it.id);
     renderPos.set(it.id, { x: it.x, y, w: it.w, h: it.h });
@@ -1767,6 +1830,8 @@ function wireCard(el, id){
     const up = () => {
       head.removeEventListener("pointermove", move); head.removeEventListener("pointerup", up); head.removeEventListener("pointercancel", up);
       if (st.moved){ dragSet = new Set(); renderCards(); markDirty(); }
+      else if (c.kind === "image" && !c.asset) pickImageFor(id);
+      else if (c.kind === "link" && !c.url) askLinkFor(id);
       else if (c.kind === "link"){ if (st.wasSel || e.pointerType !== "touch") openLink(c.url); }
       else if (c.kind === "text"){ if (st.wasSel) startTextEdit(el, id, false, e.clientX, e.clientY); }   // on touch: first tap selects, second opens
       else if (c.kind === "card" && editingId !== id){
@@ -1933,9 +1998,8 @@ function addCardAt(x, y){
   startInline(els.get(c.id), c.id, "title", null, null, true);
 }
 function addCardCenter(){
-  const r = vp.getBoundingClientRect();
-  const off = (board ? board.cards.length % 5 : 0) * 18;
-  addCardAt((r.width / 2 - view.x) / view.s - 130 + off, (r.height / 3 - view.y) / view.s + off);
+  const off = (board ? board.cards.length % 5 : 0) * 18, p = centerPoint();
+  addCardAt(p.x - 130 + off, p.y - 30 + off);
 }
 /* Switch a card to heading text and back. Nothing is dropped: summary, detail, priority, owner, colour and fields
    stay on it, and the card's width (w) and the heading's size share one field, so the other is kept in cardW / textW. */
@@ -2314,7 +2378,7 @@ function markDirty(){
   clearTimeout(saveTimer);
   // Save about a second after you stop, and at least every 6 seconds while you keep going,
   // so other people see your changes almost straight away. Slower if GitHub's hourly allowance is running low.
-  const pause = rateLeft < 1000 ? 4000 : 1000, most = rateLeft < 1000 ? 15000 : 6000;
+  const pause = rateLeft < 1000 ? 4000 : live.peers.size ? 450 : 1000, most = rateLeft < 1000 ? 15000 : live.peers.size ? 3000 : 6000;   // sooner while others are on the board
   saveTimer = setTimeout(flush, Date.now() - firstDirtyAt > most ? 0 : pause);
 }
 function flushSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(flush, 300); }
@@ -2343,6 +2407,7 @@ async function doSave(){
       }
     }
     shas[id] = sha; delete etags[id];
+    liveSend({ t: "saved" });                       // others fetch it straight away
     setBase(id, saved);
     boardData[id] = sanitizeBoard(saved);
     if (merged && id === boardId){
@@ -2454,7 +2519,7 @@ async function pollOnce(){
     flushSoon();
   }
   mirrorLocal();
-  toast(`Updated with ${whoChanged(remote)} changes.`);
+  if (!live.peers.size) toast(`Updated with ${whoChanged(remote)} changes.`);   // with live editing you've already seen it happen
 }
 /* Check for other people's changes every 1.5 seconds while the board is open and on screen. Checks that find
    nothing new are free against GitHub's hourly allowance; if the allowance runs low, check less often. */
@@ -2556,8 +2621,14 @@ $("#who").addEventListener("click", e => {
    sees only scrambled data, and the room name is a hash, so it doesn't learn board ids either.
    What other people type is only shown, never put into your copy of the board, so it can't be saved over
    their work: their own save brings the real text a moment later. */
-const LIVE_FIELDS = ["title", "summary", "body", "x", "y"];
-const live = { conn: null, key: null, room: null, peers: new Map(), over: new Map(), sent: new Map(), curAt: 0, curPend: null, sendT: 0, cfg: undefined };
+const LIVE_FIELDS = ["title", "summary", "body", "x", "y", "w", "color", "open"];
+const LIVE_OK = { title: v => typeof v === "string", summary: v => typeof v === "string", body: v => typeof v === "string",
+  x: v => typeof v === "number" && isFinite(v), y: v => typeof v === "number" && isFinite(v), w: v => typeof v === "number" && v > 0 && v < 5000,
+  color: v => typeof v === "string" && (COLORS.includes(v) || v === "auto" || /^#[0-9a-f]{6}$/i.test(v)), open: v => typeof v === "boolean" };
+/* A card as it should look right now: yours, with anything someone else is changing at this moment shown on top. */
+function liveView(c){ const o = live.over.get(c.id); if (!o) return c; const v = { ...c }; for (const f of LIVE_FIELDS) if (f in o) v[f] = o[f]; return v; }
+const liveBusy = id => { const o = live.over.get(id); return !!(o && Date.now() - o.at < 4000); };
+const live = { ink: new Map(), conn: null, key: null, room: null, peers: new Map(), over: new Map(), sent: new Map(), curAt: 0, curPend: null, sendT: 0, cfg: undefined };
 const liveOver = (c, f) => { const o = live.over.get(c.id); return o && f in o ? o[f] : c[f]; };
 async function liveConfig(){
   if (live.cfg !== undefined) return live.cfg;
@@ -2674,16 +2745,20 @@ function liveReceive(m){
   if (m.t === "hi" && !m.r) liveSend({ t: "hi", r: 1 });             // say hello back so both see each other
   if (m.t === "cur" && m.x === null){ p.x = null; liveDrawCursors(); }
   else if (m.t === "cur" && typeof m.x === "number" && typeof m.y === "number" && isFinite(m.x) && isFinite(m.y)){ p.x = +m.x; p.y = +m.y; p.curAt = now; liveDrawCursors(); }
+  if (m.t === "saved"){ livePull(); return; }
+  if (m.t === "ink" && typeof m.id === "string" && Array.isArray(m.p)){ liveInkIn(m, now); return; }
   if (m.t === "ed" && Array.isArray(m.ch) && board){
     let moved = false;
     for (const ch of m.ch){
       const c = ch && getCard(ch.id); if (!c) continue;
       if (editingId === c.id || (els.get(c.id) && (els.get(c.id)._bodyEditing || els.get(c.id)._editing))) continue;   // you're editing it yourself
       const o = live.over.get(c.id) || {};
-      for (const f of LIVE_FIELDS) if (f in ch){
-        if ((f === "x" || f === "y") ? isFinite(ch[f]) : typeof ch[f] === "string"){ o[f] = f === "x" || f === "y" ? Math.round(ch[f]) : ch[f].slice(0, f === "body" ? 40000 : 1000); if (f === "x" || f === "y") moved = true; }
+      for (const f of LIVE_FIELDS) if (f in ch && LIVE_OK[f](ch[f])){
+        o[f] = typeof ch[f] === "number" ? Math.round(ch[f]) : typeof ch[f] === "string" ? ch[f].slice(0, f === "body" ? 40000 : 1000) : ch[f];
+        if (f === "x" || f === "y" || f === "w" || f === "open") moved = true;
       }
-      o.who = p.name; o.whoId = m.c; o.act = ch.a === "move" ? "move" : "type"; o.at = now;
+      o.who = p.name; o.whoId = m.c; o.at = now;
+      o.act = ("x" in ch || "y" in ch) ? "move" : ("title" in ch || "summary" in ch || "body" in ch) ? "type" : "edit";
       live.over.set(c.id, o);
       const el = els.get(c.id); if (el){ el._key = null; updateCardEl(el, c); }
     }
@@ -2700,8 +2775,34 @@ function liveReconcile(){
     for (const f of LIVE_FIELDS) if (f in o && o[f] === c[f]) delete o[f];
     if (!LIVE_FIELDS.some(f => f in o) || now - o.at > 15000){ live.over.delete(id); any = true; const el = els.get(id); if (el){ el._key = null; updateCardEl(el, c); } }
   }
+  for (const [id, k] of live.ink) if (now - k.at > 20000 || (board && board.strokes.some(s => s.id === id))){ k.path.remove(); live.ink.delete(id); }
   if (any) scheduleLayout();
   liveTags();
+}
+/* Someone saved: fetch it now rather than at the next regular check. */
+function livePull(){ if (polling) setTimeout(livePull, 400); else setTimeout(poll, 30); }
+/* Drawing: the line someone is drawing appears as they draw it (sent in pieces); their save brings the real one. */
+function liveInk(k, end){
+  if (!live.conn) return;
+  const now = Date.now();
+  if (!end && now - (live.inkAt || 0) < 70){ if (!live.inkT) live.inkT = setTimeout(() => { live.inkT = 0; if (activeStroke === k) liveInk(k); }, 75); return; }
+  live.inkAt = now;
+  const from = live.inkSent && live.inkSent.id === k.id ? live.inkSent.n : 0;
+  const msg = end ? { t: "ink", id: k.id, cl: k.c, w: k.w, from: 0, p: k.p.slice(0, 8000), e: 1 } : { t: "ink", id: k.id, cl: k.c, w: k.w, from, p: k.p.slice(from, from + 4000) };
+  live.inkSent = { id: k.id, n: end ? 0 : from + msg.p.length };
+  liveSend(msg);
+}
+function liveInkIn(m, now){
+  if (!board || !INKS.includes(m.cl) || m.p.some(v => typeof v !== "number" || !isFinite(v))) return;
+  let k = live.ink.get(m.id);
+  if (!k){
+    let g = $("#inkLive"); if (!g){ g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.id = "inkLive"; inkG.after(g); }
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); g.appendChild(path);
+    k = { pts: [], path }; live.ink.set(m.id, k);
+  }
+  if (m.e || m.from === 0) k.pts = m.p.slice(0, 8000); else if (m.from === k.pts.length) k.pts.push(...m.p); else return;
+  k.at = now;
+  k.path.setAttribute("class", "ink-" + m.cl); k.path.setAttribute("stroke-width", clamp(+m.w || 4, 0.5, 60)); k.path.setAttribute("d", inkPath(k.pts));
 }
 function liveTags(){
   const now = Date.now();
@@ -2712,7 +2813,7 @@ function liveTags(){
     if (busy){
       el.style.setProperty("--live", `hsl(${hue(o.who || "")} 60% 45%)`);
       if (!tag){ tag = document.createElement("span"); tag.className = "live-tag"; el.appendChild(tag); }
-      const t = o.who + (o.act === "move" ? " is moving this" : " is typing…"); if (tag.textContent !== t) tag.textContent = t;
+      const t = o.who + (o.act === "move" ? " is moving this" : o.act === "type" ? " is typing…" : " is changing this"); if (tag.textContent !== t) tag.textContent = t;
     } else if (tag) tag.remove();
   }
 }
@@ -2833,14 +2934,18 @@ $("#boardName").addEventListener("keydown", e => { if (e.key === "Enter") e.targ
 /* ---------- menus ---------- */
 let menuEl = null;
 function closeMenu(){ if (menuEl){ menuEl.remove(); menuEl = null; } }
-function openMenu(anchor, build){
+function openMenu(anchor, build, at){
   closeMenu();
   menuEl = document.createElement("div"); menuEl.className = "menu"; menuEl.setAttribute("role", "menu");
   build(menuEl);
   document.body.appendChild(menuEl);
-  const r = anchor.getBoundingClientRect(), mw = menuEl.offsetWidth;
-  menuEl.style.top = (r.bottom + 6) + "px";
-  menuEl.style.left = clamp(r.left, 16, window.innerWidth - mw - 16) + "px";
+  const r = at ? { left: at.x, right: at.x, top: at.y, bottom: at.y } : anchor.getBoundingClientRect(), mw = menuEl.offsetWidth, mh = menuEl.offsetHeight;
+  const inDock = !at && anchor.closest && anchor.closest(".dock"), side = inDock && getComputedStyle(anchor.closest(".dock")).flexDirection === "column";
+  let top = r.bottom + 6, left = r.left;
+  if (side){ left = r.left - mw - 10; top = r.top + r.height / 2 - mh / 2; }           // beside the dock
+  else if (inDock || top + mh > window.innerHeight - 8) top = r.top - mh - 6;            // above it (phones)
+  menuEl.style.top = clamp(top, 8, window.innerHeight - mh - 8) + "px";
+  menuEl.style.left = clamp(left, 8, window.innerWidth - mw - 8) + "px";
 }
 function item(menu, label, fn, cls, meta){
   const b = document.createElement("button"); b.setAttribute("role", "menuitem");
@@ -2856,7 +2961,7 @@ function ago(t){
   if (s < 60) return "just now"; if (s < 3600) return Math.round(s / 60) + "m ago"; if (s < 86400) return Math.round(s / 3600) + "h ago";
   return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
-document.addEventListener("pointerdown", e => { if (menuEl && !menuEl.contains(e.target) && !e.target.closest("#boardsBtn,#moreBtn,#emojiBtn,#tlBtn")) closeMenu(); });
+document.addEventListener("pointerdown", e => { if (menuEl && !menuEl.contains(e.target) && !e.target.closest("#boardsBtn,#moreBtn,#emojiBtn,#tlBtn,.dock")) closeMenu(); });
 
 function buildBoardsMenu(m){
   const ids = Object.keys(boardData).sort((a, b) => boardData[b].updatedAt - boardData[a].updatedAt);
@@ -3299,8 +3404,9 @@ function beginInk(e, el){
         p.push(+x.toFixed(1), +y.toFixed(1));
       }
       path.setAttribute("d", inkPath(k.p));
+      liveInk(k);
     };
-    done = () => { if (activeStroke === k){ activeStroke = null; lastStrokeEnd = Date.now(); markDirty(); } };
+    done = () => { if (activeStroke === k){ liveInk(k, true); activeStroke = null; lastStrokeEnd = Date.now(); markDirty(); } };
   }
   move(e);
   const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); done(); };
@@ -3532,9 +3638,21 @@ $("#vTable").addEventListener("click", () => setMode("table"));
 /* ---------- paste and drop: pictures, links and text onto the board ---------- */
 let lastPtr = null;
 vp.addEventListener("pointermove", e => { lastPtr = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+function visibleCenter(){
+  const R = vp.getBoundingClientRect(), d = $("#dock"), D = d && d.offsetParent ? d.getBoundingClientRect() : null;
+  const side = D && D.height > D.width;
+  const right = side ? D.left - 8 : R.right, bottom = D && !side ? D.top - 8 : R.bottom;
+  return { x: (R.left + right) / 2, y: R.top + (bottom - R.top) * 0.42 };
+}
+/* Keep a point a little inside the board you can see, so nothing lands under the toolbar or off the edge. */
+function onScreen(cx, cy){
+  const R = vp.getBoundingClientRect();
+  return { x: clamp(cx, R.left + 40, R.right - 60), y: clamp(cy, R.top + 36, R.bottom - 36) };
+}
 function dropPoint(cx, cy){
   const R = vp.getBoundingClientRect();
-  if (cx == null){ if (lastPtr && Date.now() - lastPtr.t < 8000 && lastPtr.x > R.left && lastPtr.y > R.top){ cx = lastPtr.x; cy = lastPtr.y; } else { cx = R.left + R.width / 2; cy = R.top + R.height / 2.5; } }
+  if (cx == null){ if (lastPtr && Date.now() - lastPtr.t < 8000 && lastPtr.x > R.left && lastPtr.y > R.top){ cx = lastPtr.x; cy = lastPtr.y; } else { const c = visibleCenter(); cx = c.x; cy = c.y; } }
+  ({ x: cx, y: cy } = onScreen(cx, cy));
   return { x: Math.round((cx - R.left - view.x) / view.s), y: Math.round((cy - R.top - view.y) / view.s) };
 }
 let pasteChain = null;   // where the next paste goes, so several pastes in a row stack instead of covering each other
@@ -3660,7 +3778,7 @@ vp.addEventListener("drop", e => {
 
 /* ---------- emoji ---------- */
 const EMOJI = "😀 😂 🙂 😉 😍 🤔 😮 😢 😡 🥳 😎 🙌 👍 👎 👏 🙏 💪 👀 ✅ ❌ ⚠️ ❓ ❗ ⭐ 🔥 💡 📌 📎 🎯 🚀 ⏰ 📅 📈 📉 💰 🏠 🏢 🚗 🔌 🔋 ☀️ ⚡ 🌳 🌏 💧 ♻️ 🛠️ 📣 💬 ❤️ 💚 💙 🟢 🟡 🔴 🔵 ⬆️ ⬇️ ➡️ ⬅️ 1️⃣ 2️⃣ 3️⃣".split(" ");
-function insertEmoji(ch){
+function insertEmoji(ch, at){
   const a = document.activeElement;
   if (a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && /^(text|search|)$/.test(a.type))) && !a.closest(".lock")){
     const s0 = a.selectionStart ?? a.value.length, s1 = a.selectionEnd ?? s0;
@@ -3668,23 +3786,86 @@ function insertEmoji(ch){
   }
   if (a && a.isContentEditable){ document.execCommand("insertText", false, ch); return; }
   if (!board || mode !== "board") return;
-  const pt = dropPoint();
+  const pt = at || centerPoint();
   addObject({ kind: "emoji", emoji: ch, x: pt.x - 32, y: pt.y - 32, w: 64 });
 }
-$("#textBtn").addEventListener("click", addText);
 const emojiBtn = $("#emojiBtn");
 emojiBtn.addEventListener("mousedown", e => e.preventDefault());     // keep the cursor in the text you're editing
-emojiBtn.addEventListener("click", () => {
+function emojiMenu(at, screenAt){
   if (menuEl){ closeMenu(); return; }
   openMenu(emojiBtn, m => {
     m.classList.add("emoji-menu");
     m.addEventListener("mousedown", e => e.preventDefault());
     const hint = document.createElement("div"); hint.className = "lbl"; hint.textContent = "Adds to the board, or into the text you're typing"; m.appendChild(hint);
     const g = document.createElement("div"); g.className = "emg";
-    for (const ch of EMOJI){ const b = document.createElement("button"); b.textContent = ch; b.setAttribute("aria-label", ch); b.onclick = () => { closeMenu(); insertEmoji(ch); }; g.appendChild(b); }
+    for (const ch of EMOJI){ const b = document.createElement("button"); b.textContent = ch; b.setAttribute("aria-label", ch); b.onclick = () => { closeMenu(); insertEmoji(ch, at); }; g.appendChild(b); }
     m.appendChild(g);
-  });
+  }, screenAt);
+}
+
+/* ---------- dock: drag things onto the board ----------
+   Press on an item and drag it onto the board to put it where you let go; a click (or a tap) adds it in
+   the middle of the screen. Works with a mouse, a finger or a pencil. */
+const DOCK_LABEL = { card: "New card", text: "Text", emoji: "Emoji", image: "Picture", link: "Link" };
+function dockAdd(kind, at, screenAt){
+  if (!board || mode !== "board") return;
+  if (kind === "card"){ if (at) addCardAt(at.x - 130, at.y - 24); else addCardCenter(); }
+  else if (kind === "text") addText(at);
+  else if (kind === "emoji"){ if (at) emojiMenu(at, screenAt); else emojiMenu(null); }
+  else if (kind === "image"){ const p = at || centerPoint(); addObject({ kind: "image", asset: "", x: p.x - 120, y: p.y - 80, w: 240 }); }
+  else if (kind === "link"){ const p = at || centerPoint(); addObject({ kind: "link", url: "", disp: "pill", x: p.x - 90, y: p.y - 16, w: 300 }); }
+}
+$("#dock").addEventListener("pointerdown", e => {
+  const b = e.target.closest(".dk[data-add]"); if (!b || e.button > 0) return;
+  e.preventDefault(); e.stopPropagation();          // keeps the text cursor where it is (emoji can go into what you're typing)
+  const kind = b.dataset.add, sx = e.clientX, sy = e.clientY;
+  let ghost = null;
+  try { b.setPointerCapture(e.pointerId); } catch {}
+  const move = ev => {
+    if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+    if (!ghost){ ghost = document.createElement("div"); ghost.className = "dock-ghost"; ghost.textContent = DOCK_LABEL[kind]; document.body.appendChild(ghost); closeMenu(); }
+    ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px";
+  };
+  const up = ev => {
+    b.removeEventListener("pointermove", move); b.removeEventListener("pointerup", up); b.removeEventListener("pointercancel", cancel);
+    if (!ghost){ dockAdd(kind, null); return; }      // a click: add in the middle
+    ghost.remove();
+    const R = vp.getBoundingClientRect(), D = $("#dock").getBoundingClientRect();
+    const overDock = ev.clientX >= D.left && ev.clientX <= D.right && ev.clientY >= D.top && ev.clientY <= D.bottom;
+    if (overDock || ev.clientX < R.left || ev.clientX > R.right || ev.clientY < R.top || ev.clientY > R.bottom) return;   // let go off the board: nothing added
+    dockAdd(kind, dropPoint(ev.clientX, ev.clientY), { x: ev.clientX, y: ev.clientY });
+  };
+  const cancel = () => { if (ghost) ghost.remove(); b.removeEventListener("pointermove", move); b.removeEventListener("pointerup", up); b.removeEventListener("pointercancel", cancel); };
+  b.addEventListener("pointermove", move); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", cancel);
 });
+$("#dock").addEventListener("click", e => { if (e.target.closest(".dk[data-add]")) e.preventDefault(); });
+/* Fill in a placeholder picture or link. */
+function pickImageFor(id){
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+  inp.onchange = async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    toast("Adding picture…");
+    try {
+      const url = await prepareImage(f), aid = await putAsset(url);
+      const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url; });
+      const c = getCard(id); if (!c) return;
+      pushUndo(); c.asset = aid; if (img) c.w = Math.min(420, Math.max(120, img.naturalWidth));
+      const el = els.get(id); if (el){ el._key = null; updateCardEl(el, c); }
+      markDirty(); toast("Picture added.");
+    } catch (e){ toast(e.message === "GIF too large" ? "That GIF is over 4 MB. Try a smaller one." : "Couldn't add that picture. Try again."); }
+  };
+  inp.click();
+}
+function askLinkFor(id){
+  promptDialog("Link address", "https://", "Add link", v => {
+    let u = String(v || "").trim(); if (u && !/^https?:\/\//i.test(u)) u = "https://" + u;
+    const url = safeUrl(u); if (!url || url === "https://"){ toast("That doesn't look like a web address."); return; }
+    const c = getCard(id); if (!c) return;
+    pushUndo(); c.url = url; c.meta = { site: hostOf(url) };
+    const el = els.get(id); if (el){ el._key = null; updateCardEl(el, c); }
+    markDirty();
+  });
+}
 
 /* ---------- organise ----------
    Cards stay where you put them until you press Organise. Organise keeps the columns you've roughly made
