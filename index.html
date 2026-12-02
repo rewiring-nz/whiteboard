@@ -115,7 +115,7 @@ body.offline .lock{display:none}
   background-image:radial-gradient(circle, var(--dot) 1.2px, transparent 1.4px); background-size:24px 24px;
   padding-block:28px 48px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px))}
 .pk-inner{max-width:1040px; margin:0 auto}
-body.picking .bar{display:none}
+body.picking .bar, body.picking .dock, body:has(#lock:not([hidden])) .dock{display:none}
 .pk-top{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:26px}
 .pk-brand{cursor:default; font-size:17px}
 .pk-links{display:flex; gap:4px}
@@ -1122,11 +1122,19 @@ function makeObjEl(c){
       updateCardEl(el, cc); markDirty();
     }
     else if (b.dataset.act === "open") openLink(cc.url);
+    else if (b.dataset.act === "rename"){
+      promptDialog("Name for this link", goodMeta(cc.meta).title || "", "Save", v => {
+        const c2 = getCard(cc.id); if (!c2) return;
+        pushUndo(); c2.meta = cleanMeta({ ...c2.meta, title: String(v || "").trim().slice(0, 300) || undefined }, c2.url);
+        if (!String(v || "").trim()) delete c2.meta.title;
+        el._key = null; updateCardEl(el, c2); markDirty();
+      });
+    }
     else if (b.dataset.act === "disp"){
       pushUndo(); cc.disp = cc.disp === "card" ? "pill" : "card";
       if (cc.disp === "card" && !cc.w || cc.w < 200) cc.w = 300;
       updateCardEl(el, cc); markDirty();
-      if (cc.disp === "card" && !cc.meta.title) fetchMeta(cc.id);
+      if (cc.disp === "card" && !goodMeta(cc.meta).title && !appOf(cc.url)) fetchMeta(cc.id);
     }
   });
   return el;
@@ -1140,7 +1148,7 @@ function labelOf(c){
   if (c.kind === "image") return "Image";
   if (c.kind === "emoji") return c.emoji;
   if (c.kind === "text") return c.title || "Text";
-  if (c.kind === "link") return c.meta.title || shortUrl(c.url);
+  if (c.kind === "link"){ const a = appOf(c.url); return goodMeta(c.meta).title || (a ? a.app + " " + a.what : "") || shortUrl(c.url) || "Link"; }
   return c.title || "Untitled";
 }
 function updateObjEl(el, c){
@@ -1174,27 +1182,60 @@ function updateObjEl(el, c){
     el._tools.innerHTML = del;
   } else if (c.kind === "link"){
     const open = `<button data-act="open" title="Open link" aria-label="Open link">Open ↗</button>`;
+    const app = appOf(c.url), m = goodMeta(c.meta), rename = `<button data-act="rename" title="Give this link a name">Rename</button>`;
+    const label = m.title || (app ? app.app + (app.what ? " " + app.what : "") : "");
     if (c.disp === "pill"){
       h.innerHTML = `<span class="lk-ic"></span><span class="lk-t"></span>`;
-      h.querySelector(".lk-ic").textContent = (hostOf(c.url)[0] || "?").toUpperCase();
-      h.querySelector(".lk-t").textContent = shortUrl(c.url);
-      el._tools.innerHTML = `<button data-act="disp" title="Show as a preview card">Show as card</button>${open}${del}`;
+      const ic = h.querySelector(".lk-ic");
+      ic.textContent = app ? app.letter : (hostOf(c.url)[0] || "?").toUpperCase();
+      if (app){ ic.style.background = app.color; ic.style.color = "#fff"; }
+      h.querySelector(".lk-t").textContent = label || shortUrl(c.url);
+      el._tools.innerHTML = `<button data-act="disp" title="Show as a preview card">Show as card</button>${rename}${open}${del}`;
     } else {
-      h.innerHTML = (c.meta.img ? `<div class="lc-img"><img alt="" draggable="false" referrerpolicy="no-referrer"></div>` : "") +
+      const img = m.img || (app && app.thumb) || "";
+      h.innerHTML = (img ? `<div class="lc-img"><img alt="" draggable="false" referrerpolicy="no-referrer"></div>` : "") +
         `<div class="lc-tx"><div class="lc-site"></div><div class="lc-title"></div><div class="lc-desc"></div><div class="lc-url"></div></div>`;
-      if (c.meta.img){ const im = h.querySelector(".lc-img img"); im.src = c.meta.img; im.onerror = () => im.parentNode.remove(); }
-      h.querySelector(".lc-site").textContent = c.meta.site || hostOf(c.url);
-      h.querySelector(".lc-title").textContent = c.meta.title || shortUrl(c.url);
-      h.querySelector(".lc-desc").textContent = c.meta.desc || "";
+      // a Google file's picture only loads for people signed in to Google who can open the file; for anyone else it's left out
+      if (img){ const im = h.querySelector(".lc-img img"); im.src = img; im.onerror = () => im.parentNode.remove(); im.onload = () => { if (im.naturalWidth < 40) im.parentNode.remove(); }; }
+      const site = h.querySelector(".lc-site");
+      site.textContent = app ? app.app : (c.meta.site || hostOf(c.url));
+      if (app) site.style.color = app.color;
+      h.querySelector(".lc-title").textContent = label || shortUrl(c.url);
+      h.querySelector(".lc-desc").textContent = m.desc || "";
       h.querySelector(".lc-url").textContent = c.url;
-      el._tools.innerHTML = `<button data-act="disp" title="Show as a short link">Show as link</button>${open}${del}`;
+      el._tools.innerHTML = `<button data-act="disp" title="Show as a short link">Show as link</button>${rename}${open}${del}`;
     }
     h.title = c.url;
   }
 }
-/* Link previews come from Microlink (microlink.io), which is sent the link only when someone chooses "Show as card". */
+/* Google Docs, Slides, Sheets, Forms and Drive files. Their pages need a Google sign-in, so a preview service only
+   ever sees Google's sign-in page; instead we name them from the address and, for people signed in to Google who
+   can open the file, show Google's own thumbnail of it. */
+const GAPPS = { presentation: ["Google Slides", "presentation", "#f4b400", "S"], document: ["Google Docs", "document", "#4285f4", "D"],
+  spreadsheets: ["Google Sheets", "spreadsheet", "#0f9d58", "S"], forms: ["Google Forms", "form", "#7248b9", "F"], drawings: ["Google Drawings", "drawing", "#db4437", "D"] };
+function appOf(url){
+  let u; try { u = new URL(url); } catch { return null; }
+  const host = u.hostname.replace(/^www\./, "");
+  let id = null, kind = null;
+  if (host === "docs.google.com"){ const m = u.pathname.match(/^\/(presentation|document|spreadsheets|forms|drawings)\/(?:u\/\d+\/)?d\/(?:e\/)?([\w-]{10,})/); if (m){ kind = m[1]; id = m[2]; } }
+  else if (host === "drive.google.com"){ const m = u.pathname.match(/\/file\/d\/([\w-]{10,})/); id = m ? m[1] : u.searchParams.get("id"); kind = "file"; if (!id && !/\/drive\/folders\//.test(u.pathname)) return null; if (!id) return { app: "Google Drive", what: "folder", color: "#1a73e8", letter: "D", thumb: "" }; }
+  else if (host === "slides.google.com"){ kind = "presentation"; }
+  if (!kind) return null;
+  const g = GAPPS[kind] || ["Google Drive", "file", "#1a73e8", "D"];
+  const ok = id && /^[\w-]{10,}$/.test(id) && !/\/d\/e\//.test(u.pathname);   // "published to web" ids aren't Drive ids
+  return { app: g[0], what: g[1], color: g[2], letter: g[3], thumb: ok ? `https://drive.google.com/thumbnail?id=${id}&sz=w800` : "" };
+}
+/* A preview of a sign-in or "request access" page says nothing about the link, so it's not shown. */
+function goodMeta(m){
+  m = m || {};
+  const junk = /\b(sign[ -]?in|log ?in|request access|you need access|access denied|not found|before you continue)\b/i;
+  return junk.test(m.title || "") ? { site: m.site } : m;
+}
+/* Link previews come from Microlink (microlink.io), which is sent the link only when someone chooses "Show as card".
+   Google files are never sent: it can't see them without a sign-in, and their addresses stay private. */
 async function fetchMeta(id){
   const c0 = getCard(id); if (!c0) return;
+  if (appOf(c0.url)){ c0.meta = cleanMeta({ ...c0.meta, site: appOf(c0.url).app }, c0.url); const el = els.get(id); if (el){ el._key = null; updateCardEl(el, c0); } markDirty(); return; }
   try {
     const r = await fetch("https://api.microlink.io/?url=" + encodeURIComponent(c0.url));
     const j = await r.json();
